@@ -1,0 +1,305 @@
+name: HyperGSM CI / Release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build HyperGSM
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Validate metadata
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          props = {}
+          for line in Path("module.prop").read_text().splitlines():
+              if "=" in line:
+                  key, value = line.split("=", 1)
+                  props[key] = value
+
+          update = json.loads(Path("update.json").read_text())
+
+          version = props["version"]
+          code = int(props["versionCode"])
+          expected_zip = (
+              "https://github.com/sandtomatowich-hubexe/HyperGSM/"
+              f"releases/download/{version}/HyperGSM-{version}.zip"
+          )
+
+          assert update["version"] == version, "Version mismatch"
+          assert int(update["versionCode"]) == code, "VersionCode mismatch"
+          assert update["zipUrl"] == expected_zip, "zipUrl mismatch"
+
+          if os.environ["EVENT_NAME"] == "push":
+              ref = os.environ["REF_NAME"]
+              if ref.startswith("v") and ref != version:
+                  raise SystemExit(
+                      f"Tag {ref} does not match module version {version}"
+                  )
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"version={version}\n")
+
+          print(f"Metadata OK: {version} ({code})")
+          PY
+
+      - name: Build Flashable ZIP
+        id: package
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          mkdir -p dist
+
+          ZIP="dist/HyperGSM-${VERSION}.zip"
+
+          zip -r "$ZIP" \
+            META-INF \
+            webroot \
+            CHANGELOG.md \
+            LICENSE \
+            README.md \
+            apply.sh \
+            common.sh \
+            customize.sh \
+            diag.sh \
+            module.prop \
+            service.sh \
+            settings.conf \
+            status.sh \
+            uninstall.sh \
+            update.json
+
+          unzip -t "$ZIP"
+
+          python3 - "$ZIP" <<'PY'
+          import sys
+          import zipfile
+
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              names = z.namelist()
+              required = [
+                  "module.prop",
+                  "META-INF/com/google/android/update-binary",
+                  "webroot/index.html",
+              ]
+
+              for item in required:
+                  if item not in names:
+                      raise SystemExit(f"Missing from ZIP: {item}")
+
+          print("Flashable ZIP structure verified.")
+          PY
+
+          echo "zip_path=$ZIP" >> "$GITHUB_OUTPUT"
+
+      - name: Upload CI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HyperGSM-${{ steps.meta.outputs.version }}-CI
+          path: ${{ steps.package.outputs.zip_path }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ZIP_PATH: ${{ steps.package.outputs.zip_path }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP_PATH" --clobber
+          else
+            gh release create "$TAG" "$ZIP_PATH" \
+              --title "HyperGSM $TAG" \
+              --notes-file CHANGELOG.md
+          fi
+
+      - name: Check Telegram configuration
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TOPIC_ID: ${{ secrets.TELEGRAM_TOPIC_ID }}
+        run: |
+          test -n "$BOT_TOKEN" || {
+            echo "Missing TELEGRAM_BOT_TOKEN"
+            exit 1
+          }
+
+          test -n "$CHAT_ID" || {
+            echo "Missing TELEGRAM_CHAT_ID"
+            exit 1
+          }
+
+          test -n "$TOPIC_ID" || {
+            echo "Missing TELEGRAM_TOPIC_ID"
+            exit 1
+          }
+
+      - name: Send Rich Release to Telegram
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TOPIC_ID: ${{ secrets.TELEGRAM_TOPIC_ID }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          ZIP_PATH: ${{ steps.package.outputs.zip_path }}
+          BANNER_PATH: assets/HyperGSM-Banner.png
+        run: |
+          test -f "$BANNER_PATH" || {
+            echo "Missing banner: $BANNER_PATH"
+            exit 1
+          }
+
+          RICH_MESSAGE=$(python3 - "$TAG" "$VERSION" <<'PY'
+          import datetime
+          import html
+          import json
+          import re
+          import sys
+          from pathlib import Path
+
+          tag, version = sys.argv[1:3]
+          changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")
+
+          props = {}
+          for line in Path("module.prop").read_text(encoding="utf-8").splitlines():
+              if "=" in line:
+                  key, value = line.split("=", 1)
+                  props[key.strip()] = value.strip()
+
+          section = re.search(
+              rf"^## {re.escape(tag)}\s*$\n(.*?)(?=^## |\Z)",
+              changelog,
+              re.MULTILINE | re.DOTALL,
+          )
+          if not section:
+              raise SystemExit(f"Changelog section not found for {tag}")
+
+          changes = re.findall(r"^- (.+)$", section.group(1), re.MULTILINE)
+          if not changes:
+              raise SystemExit(f"No changelog entries found for {tag}")
+
+          esc = html.escape
+
+          def format_change(value):
+              value = esc(value, quote=False)
+              return re.sub(r"`([^`]+)`", r"<code>\1</code>", value)
+
+          repo = "https://github.com/sandtomatowich-hubexe/HyperGSM"
+          release_url = f"{repo}/releases/tag/{tag}"
+          changelog_url = f"{repo}/blob/main/CHANGELOG.md"
+          released = datetime.datetime.now(datetime.timezone.utc).strftime("%d/%m/%Y")
+          description = esc(props.get("description", ""), quote=False)
+          author = esc(props.get("author", "Sep"), quote=False)
+
+          items = "".join(f"<li>{format_change(c)}</li>" for c in changes)
+
+          content = f"""
+          <img src="tg://photo?id=banner"/>
+
+          <p><b>HyperGSM {esc(version)}</b> | Android 14+ | Magisk / KernelSU / APatch</p>
+
+          <table bordered>
+            <tr><th colspan="2" align="center">Module</th></tr>
+            <tr><td>Name</td><td>HyperGSM (Hyper Google System Manager)</td></tr>
+            <tr><td>Version</td><td>{esc(version)}</td></tr>
+            <tr><td>Channel</td><td>Stable</td></tr>
+            <tr><td>Platform</td><td>HyperOS, Android 14+</td></tr>
+          </table>
+
+          <p>Released: {released}</p>
+          <p>Maintainer: {author}</p>
+
+          <details><summary>About</summary>
+            <p>{description}</p>
+            <table bordered>
+              <tr><th colspan="2" align="center">Module information</th></tr>
+              <tr><td>Root</td><td>Magisk / KernelSU / APatch</td></tr>
+              <tr><td>Install type</td><td>Systemless, flash in your root manager</td></tr>
+              <tr><td>WebUI</td><td>Included, opens from your root manager</td></tr>
+              <tr><td>License</td><td>GPL-3.0</td></tr>
+            </table>
+          </details>
+
+          <details><summary>What's new</summary>
+            <ol>{items}</ol>
+          </details>
+
+          <details><summary>How to install</summary>
+            <ol>
+              <li>Flash the zip in Magisk, KernelSU or APatch</li>
+              <li>Reboot</li>
+              <li>Open the module's WebUI from your root manager to pick your settings</li>
+            </ol>
+          </details>
+
+          <details><summary>Links</summary>
+            <ol>
+              <li><a href="{release_url}">GitHub Release {esc(version)}</a></li>
+              <li><a href="{changelog_url}">Full changelog</a></li>
+              <li><a href="{repo}">Source code</a></li>
+              <li><a href="https://t.me/MqDeadline">Chat and builds</a></li>
+            </ol>
+          </details>
+
+          <h3>Download</h3>
+
+          <tg-document src="tg://document?id=release_zip"></tg-document>
+          """
+
+          payload = {
+              "html": content,
+              "media": [
+                  {
+                      "id": "banner",
+                      "media": {"type": "photo", "media": "attach://banner"},
+                  },
+                  {
+                      "id": "release_zip",
+                      "media": {"type": "document", "media": "attach://release_zip"},
+                  },
+              ],
+          }
+
+          print(json.dumps(payload, separators=(",", ":")))
+          PY
+          )
+
+          RESPONSE=$(curl --silent --show-error --fail-with-body \
+            --form-string "chat_id=$CHAT_ID" \
+            --form-string "message_thread_id=$TOPIC_ID" \
+            --form-string "rich_message=$RICH_MESSAGE" \
+            --form "banner=@${BANNER_PATH}" \
+            --form "release_zip=@${ZIP_PATH}" \
+            "https://api.telegram.org/bot${BOT_TOKEN}/sendRichMessage")
+
+          printf '%s' "$RESPONSE" | python3 -c '
+          import json, sys
+          result = json.load(sys.stdin)
+          if not result.get("ok"):
+              raise SystemExit("Telegram delivery failed: " + str(result))
+          print("Telegram Rich Release delivered successfully.")
+          '
+          
