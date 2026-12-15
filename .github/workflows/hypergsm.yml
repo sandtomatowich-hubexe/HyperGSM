@@ -219,7 +219,9 @@ jobs:
           content = f"""
           <img src="tg://photo?id=banner"/>
 
-          <p><b>HyperGSM {esc(version)}</b> | Android 14+ | Magisk / KernelSU / APatch</p>
+          <h2>HyperGSM {esc(version)}</h2>
+
+          <p>Android 14+ | Magisk / KernelSU / APatch</p>
 
           <table bordered>
             <tr><th colspan="2" align="center">Module</th></tr>
@@ -302,3 +304,4 @@ jobs:
               raise SystemExit("Telegram delivery failed: " + str(result))
           print("Telegram Rich Release delivered successfully.")
           '
+          
