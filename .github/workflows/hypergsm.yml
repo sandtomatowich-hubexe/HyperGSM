@@ -219,9 +219,7 @@ jobs:
           content = f"""
           <img src="tg://photo?id=banner"/>
 
-          <h2>HyperGSM {esc(version)}</h2>
-
-          <p>Android 14+ | Magisk / KernelSU / APatch</p>
+          <h1>HyperGSM {esc(version)} | Android 14+ | CN / Global</h1>
 
           <table bordered>
             <tr><th colspan="2" align="center">Module</th></tr>
@@ -238,9 +236,9 @@ jobs:
             <p>{description}</p>
             <table bordered>
               <tr><th colspan="2" align="center">Module information</th></tr>
-              <tr><td>Root</td><td>Magisk / KernelSU / APatch</td></tr>
-              <tr><td>Install type</td><td>Systemless, flash in your root manager</td></tr>
-              <tr><td>WebUI</td><td>Included, opens from your root manager</td></tr>
+              <tr><td>Requires</td><td>Root access</td></tr>
+              <tr><td>Install type</td><td>Systemless module</td></tr>
+              <tr><td>WebUI</td><td>Included, opens from the root manager</td></tr>
               <tr><td>License</td><td>GPL-3.0</td></tr>
             </table>
           </details>
@@ -251,9 +249,9 @@ jobs:
 
           <details><summary>How to install</summary>
             <ol>
-              <li>Flash the zip in Magisk, KernelSU or APatch</li>
+              <li>Flash the zip in a root manager</li>
               <li>Reboot</li>
-              <li>Open the module's WebUI from your root manager to pick your settings</li>
+              <li>Open the module's WebUI from the root manager and choose the settings</li>
             </ol>
           </details>
 
