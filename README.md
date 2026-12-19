@@ -43,6 +43,8 @@ Rather than modifying Android framework components or bundling an entire Google 
 - [Core Features](#core-features)
 - [Notification Management](#notification-management)
 - [GMS Battery Management](#gms-battery-management)
+- [Health Check and Repairs](#health-check-and-repairs)
+- [Circle to Search](#circle-to-search)
 - [Google Package Framework](#google-package-framework)
 - [WebUI](#webui)
 - [Architecture](#architecture)
@@ -73,6 +75,8 @@ Its main objectives include:
 - Providing configuration and diagnostic information through a WebUI.
 
 HyperGSM does not bundle Google Play Services or independently replace Android framework components.
+
+> **Status: v1.1.0-beta.1 (pre-release).** The push-notification health check, repairs, Circle to Search readiness check and the WebUI are usable and have run on one device (Poco X6 Pro, HyperOS 3, ReSukiSU). **Google package deployment is not usable yet**: the manifests list no builds. See [`docs/V1.1-STATUS.md`](docs/V1.1-STATUS.md) for what is and is not verified.
 
 ## Core Features
 
@@ -133,6 +137,18 @@ The default profile can differ depending on the ROM configuration:
 | Global ROM | Balanced |
 
 These profiles control HyperGSM's management behavior; they do not guarantee a specific battery-life improvement.
+
+## Health Check and Repairs
+
+The Notify page can check the push chain and tell you what is wrong, without changing anything: Play Services, the FCM socket, the Doze whitelist, the background app-op, the standby bucket, Xiaomi's autostart and no-restrict list, and each priority app. Anything that cannot be read is reported as unknown, never guessed.
+
+If something is flagged, **Repair** fixes only that, after showing the exact actions. The original state is recorded first, `Undo repairs` puts it back, and only a fixed allow-list of settings can ever be written. Xiaomi's no-restrict list is a community-reported mechanism and is touched only from the command line with `--vendor`.
+
+## Circle to Search
+
+The Home page has a Circle to Search card. It checks the Google app, the ROM's contextual-search feature and service, the default assistant, the launcher and the navigation mode, and it can send a test trigger.
+
+HyperGSM does not hook the launcher. The long-press gesture comes from the ROM itself or from an LSPosed module such as MiCTS or XGoogle. Whether Circle to Search is switched on for a device or account is decided on Google's side and cannot be checked from the phone.
 
 ## Google Package Framework
 
@@ -215,19 +231,18 @@ The bundled manifests currently do not contain deployable package builds. Theref
 
 ## WebUI
 
-HyperGSM includes a WebUI for accessing module settings and viewing relevant system information.
-
-The interface is organized into dedicated sections.
+HyperGSM includes a WebUI for module settings, diagnostics and appearance.
 
 | Section | Description |
 |---|---|
-| Home | Displays module information and general status. |
-| Notify | Provides notification-management settings. |
-| Battery | Allows selection of GMS battery profiles. |
-| Google | Displays package information, pinned versions, validation results, and deployment reports. |
-| About | Contains module information and related details. |
+| Home | Push status, quick toggles, Apply, and the Circle to Search card. |
+| Notify | Priority apps, the health check with Repair and Undo, and diagnostics. |
+| Battery | GMS battery profiles. |
+| Package | Package list, profiles (Lite, Standard, Full), validation results and deployment reports. |
+| Settings | Theme, Monet (seed, palette style, colour spec), wallpaper, motion, page transition, blur, floating liquid-glass bar, back gestures and page scale. |
+| About | Version, root manager, device and the recent log. |
 
-The Google section is designed to make package validation results and deployment restrictions visible rather than silently ignoring failed checks.
+The Package section shows validation results and deployment restrictions instead of silently ignoring failed checks. Set Motion to Off to disable all animation.
 
 ## Architecture
 
@@ -335,13 +350,14 @@ Its package management framework includes a maintainer utility:
 
 Automated lifecycle tests use mocked package data and stubbed Android commands.
 
-These tests help validate internal logic, but they do not replace testing on physical devices.
+These tests help validate internal logic, but they do not replace testing on physical devices. Run them with `bash tests/run.sh`; the GitHub workflow runs them before it builds a release.
 
 Real-device validation remains necessary for firmware-specific behavior, package compatibility, permissions, and deployment operations.
 
 ## Credits
 
 - **HyperTouch** — WebUI foundation and inspiration.
+- **MiCTS, XGoogle and XApps** — research references for how Circle to Search is enabled on HyperOS. No code from them is used.
 - **MindTheGapps** — Reference for Google package organization and configuration research.
 
 ## License
