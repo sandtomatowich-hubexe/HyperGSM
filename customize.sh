@@ -5,23 +5,27 @@ r=$(getprop ro.miui.build.region)
 r=$(echo "$r" | tr 'A-Z' 'a-z')
 ui_print "- Region: ${r:-unknown}"
 
-# Keep the user's settings across updates (drop keys that no longer exist)
+# Which root manager installs this? Recorded for the About page and for bug reports. Documented variables only.
+mgr=unknown; mver=""
+if [ "$APATCH" = true ]; then mgr=APatch; mver="$APATCH_VER_CODE"
+elif [ "$KSU" = true ]; then mgr=KernelSU-family; mver="$KSU_VER_CODE"
+elif [ -n "$MAGISK_VER_CODE" ]; then mgr=Magisk; mver="$MAGISK_VER_CODE"; fi
+ui_print "- Root manager: $mgr ${mver:+(version code $mver)}"
+mkdir -p /data/adb/hypergsm/cache /data/adb/hypergsm/store /data/adb/hypergsm/state /data/adb/hypergsm/webui
+{
+  echo "MANAGER=$mgr${mver:+ $mver}"
+  echo "MANAGER_FAMILY=$mgr"
+  echo "ANDROID_API=$API"
+  echo "INSTALLED_AT=$(date +%Y-%m-%d_%H:%M)"
+} > /data/adb/hypergsm/install.env
+
+# Settings: keep the user's values across updates, add new keys with their defaults (see migrate_conf.sh)
 OLD=/data/adb/modules/hypergsm/settings.conf
-if [ -f "$OLD" ]; then
-  ui_print "- Keeping existing settings"
-  grep -vE '^(MODE|CONF_VERSION)=' "$OLD" > "$MODPATH/settings.conf.new"
-  echo "CONF_VERSION=2" >> "$MODPATH/settings.conf.new"
-  # Settings from before v0.3 had a different profile meaning: reset it to the region default
-  grep -q '^CONF_VERSION=1' "$OLD" && sed -i '/^GMS_PROFILE=/d' "$MODPATH/settings.conf.new" && RESET_PROFILE=1
-  mv -f "$MODPATH/settings.conf.new" "$MODPATH/settings.conf"
-  [ -n "$RESET_PROFILE" ] && echo "GMS_PROFILE=off" >> "$MODPATH/settings.conf"
+if [ -f "$OLD" ]; then ui_print "- Keeping existing settings"; else ui_print "- Fresh install: default profile follows the region"; fi
+if ! sh "$MODPATH/migrate_conf.sh" "$OLD" "$MODPATH/settings.conf" "$r"; then
+  ui_print "! Could not migrate the old settings; using the defaults"
 fi
-if [ ! -f "$OLD" ] || [ -n "$RESET_PROFILE" ]; then
-  if [ "$r" != "cn" ]; then
-    ui_print "- Global ROM: default profile = balanced"
-    sed -i 's/^GMS_PROFILE=.*/GMS_PROFILE=balanced/' "$MODPATH/settings.conf"
-  fi
-fi
+grep -q '^GMS_PROFILE=balanced' "$MODPATH/settings.conf" && ui_print "- Default GMS profile: balanced"
 
 if [ "$r" = "cn" ]; then
   ui_print "- CN ROM: adding sysconfig allowlist for Play Services"
@@ -36,6 +40,7 @@ XML
 fi
 
 set_perm_recursive "$MODPATH" 0 0 0755 0644
-for f in apply status diag service uninstall customize; do
+for f in apply status diag health repair cts service post-fs-data uninstall customize migrate_conf; do
   set_perm "$MODPATH/$f.sh" 0 0 0755
 done
+for f in "$MODPATH"/google/*.sh; do set_perm "$f" 0 0 0755; done

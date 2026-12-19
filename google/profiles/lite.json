@@ -1,0 +1,10 @@
+{
+  "id": "lite",
+  "title": "Lite",
+  "description": "Essential Google services: Play Services, Services Framework and the Play Store. Needs a verified non-APEX Play Services build.",
+  "packages": [
+    "gsf",
+    "gms",
+    "vending"
+  ]
+}

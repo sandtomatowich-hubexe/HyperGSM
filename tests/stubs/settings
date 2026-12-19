@@ -1,0 +1,9 @@
+#!/bin/sh
+# stub: settings get|put|delete system KEY  (values in $HG_STUB/settings as KEY=value)
+F="$HG_STUB/settings"
+case "$1" in
+  get) v=$(sed -n "s/^$3=//p" "$F" 2>/dev/null | head -n 1); echo "${v:-null}" ;;
+  put) echo "settings put $3 $4" >> "$HG_STUB/calls"; grep -v "^$3=" "$F" > "$F.t" 2>/dev/null; echo "$3=$4" >> "$F.t"; mv "$F.t" "$F" ;;
+  delete) echo "settings delete $3" >> "$HG_STUB/calls"; grep -v "^$3=" "$F" > "$F.t" 2>/dev/null; mv "$F.t" "$F" ;;
+esac
+exit 0

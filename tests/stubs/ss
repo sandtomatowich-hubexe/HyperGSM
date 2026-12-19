@@ -1,0 +1,4 @@
+#!/bin/sh
+[ -f "$HG_STUB/no_conn_tool" ] && exit 127
+[ -f "$HG_STUB/conns" ] && cat "$HG_STUB/conns"
+exit 0

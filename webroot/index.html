@@ -1,17 +1,24 @@
 <!DOCTYPE html>
-<html lang="en" data-mode="light">
+<html lang="en" data-mode="light" data-wallpaper="none" data-anim="full" data-transition="coloros" data-blur="1" data-floatnav="1" data-liquid="1">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <title>HyperGSM</title>
+<link rel="icon" type="image/png" href="icon.png">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="app">
+
+<div class="wallpaper wp-none" id="wallpaperLayer"></div>
+
+<div class="app" id="app">
   <header class="appbar">
     <div class="brand">
-      <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7z"/></svg></div>
+      <button class="shell-btn" id="shellBtn" aria-label="Open activity log">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7.5 9.5 3 2.5-3 2.5"/><path d="M13 15h4"/></svg>
+      </button>
+      <img class="brand-mark" src="icon.png" alt="" width="30" height="30">
       <div class="brand-name">HyperGSM</div>
     </div>
     <div class="status-pill" id="livePill"><span class="dot"></span><span id="livePillText">Checking…</span></div>
@@ -54,6 +61,19 @@
       </div>
       <button class="apply-btn" id="applyBtn">Apply now</button>
       <div class="status-line"></div>
+
+      <div class="section-head">
+        <div class="section-label">CIRCLE TO SEARCH</div>
+        <div class="section-note">Checks what it needs and fires a test. The long-press gesture itself comes from your ROM or an LSPosed module such as MiCTS.</div>
+      </div>
+      <div class="card health-card" id="ctsCard" hidden>
+        <div class="health-verdict" id="ctsVerdict"></div>
+        <div id="ctsRows"></div>
+      </div>
+      <button class="secondary-btn" id="ctsBtn">Check Circle to Search</button>
+      <button class="secondary-btn" id="ctsTestBtn">Test trigger</button>
+      <button class="secondary-btn" id="ctsAdvBtn" hidden>Advanced: direct service call</button>
+      <div class="status-line" id="ctsStatus"></div>
     </section>
 
     <section class="page" id="page-notify" hidden>
@@ -68,6 +88,18 @@
         </div>
         <div class="chip-list" id="chipList"></div>
       </div>
+      <div class="section-head">
+        <div class="section-label">HEALTH CHECK</div>
+        <div class="section-note">Reads the Google and push chain and tells you what is wrong. It changes nothing.</div>
+      </div>
+      <div class="card health-card" id="healthCard" hidden>
+        <div class="health-verdict" id="healthVerdict"></div>
+        <div id="healthRows"></div>
+      </div>
+      <button class="secondary-btn" id="healthBtn">Check now</button>
+      <button class="secondary-btn" id="repairBtn" hidden>Repair what is flagged…</button>
+      <button class="secondary-btn danger" id="undoRepairBtn" hidden>Undo repairs</button>
+      <div class="status-line" id="healthStatus"></div>
       <div class="section-head">
         <div class="section-label">DIAGNOSTICS</div>
         <div class="section-note">Collects push, Doze and notification info in the background. Send me the result if delays continue.</div>
@@ -86,24 +118,256 @@
       <div class="status-line"></div>
     </section>
 
+    <section class="page" id="page-google" hidden>
+      <div id="gBanners"></div>
+
+      <div class="section-head">
+        <div class="section-label">INSTALLATION PROFILE</div>
+        <div class="section-note">Choose what to deploy. Packages are downloaded, verified and staged systemlessly. A reboot activates them.</div>
+      </div>
+      <div class="action-card" id="gProfiles"></div>
+      <button class="apply-btn" id="gApply" disabled>Apply profile</button>
+
+      <div class="section-head">
+        <div class="section-label">PACKAGES</div>
+        <div class="section-note" id="gPkgNote">Loading…</div>
+      </div>
+      <div class="action-card" id="gPkgs"></div>
+
+      <div class="section-label">JOB</div>
+      <div class="card" id="gJob">
+        <div class="job-line"><span id="gJobTitle">Idle</span><span id="gJobPct"></span></div>
+        <div class="progress"><i id="gBar"></i></div>
+        <div class="job-msg" id="gJobMsg">No job has run yet.</div>
+        <div class="job-actions">
+          <button class="secondary-btn" id="gCancel" hidden>Cancel</button>
+          <button class="secondary-btn" id="gRetry" hidden>Retry</button>
+        </div>
+      </div>
+
+      <div class="section-label">TOOLS</div>
+      <div class="tool-grid">
+        <button class="secondary-btn" id="gUpdate">Check for updates</button>
+        <button class="secondary-btn" id="gVerify">Verify install</button>
+        <button class="secondary-btn" id="gPlan">Plan (dry run)</button>
+        <button class="secondary-btn" id="gInfoBtn">System info</button>
+        <button class="secondary-btn" id="gReport">Deployment report</button>
+        <button class="secondary-btn" id="gInventory">Inventory (read-only)</button>
+        <button class="secondary-btn" id="gLogBtn">Show log</button>
+      </div>
+      <pre class="card log-box" id="gOut" hidden></pre>
+    </section>
+
+    <!-- ============ SETTINGS ============ -->
+    <section class="page" id="page-settings" hidden>
+
+      <div class="section-label">APPEARANCE</div>
+      <div class="card">
+        <div class="segmented" id="segMode">
+          <button class="seg-btn" data-val="light">Light</button>
+          <button class="seg-btn" data-val="dark">Dark</button>
+          <button class="seg-btn" data-val="system">System</button>
+        </div>
+      </div>
+
+      <div class="section-label">ACCENT COLOR</div>
+      <div class="card">
+        <div class="segmented" id="segAccent">
+          <button class="seg-btn" data-val="fixed">Signature</button>
+          <button class="seg-btn" data-val="monet">Monet</button>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <div class="section-label">SEED COLOR</div>
+        <div class="section-note">Used when the accent is Monet. Default follows your system colour.</div>
+      </div>
+      <div class="card">
+        <div class="seed-row" id="seedRow">
+          <button class="seed-dot" data-val="default" aria-label="Default"></button>
+          <button class="seed-dot" data-val="pink" aria-label="Pink"></button>
+          <button class="seed-dot" data-val="red" aria-label="Red"></button>
+          <button class="seed-dot" data-val="orange" aria-label="Orange"></button>
+          <button class="seed-dot" data-val="amber" aria-label="Amber"></button>
+          <button class="seed-dot" data-val="yellow" aria-label="Yellow"></button>
+          <button class="seed-dot" data-val="lime" aria-label="Lime"></button>
+          <button class="seed-dot" data-val="green" aria-label="Green"></button>
+          <button class="seed-dot" data-val="teal" aria-label="Teal"></button>
+          <button class="seed-dot" data-val="cyan" aria-label="Cyan"></button>
+          <button class="seed-dot" data-val="blue" aria-label="Blue"></button>
+          <button class="seed-dot" data-val="indigo" aria-label="Indigo"></button>
+          <button class="seed-dot" data-val="purple" aria-label="Purple"></button>
+          <button class="seed-dot" data-val="brown" aria-label="Brown"></button>
+          <button class="seed-dot" data-val="grey" aria-label="Grey"></button>
+          <button class="seed-dot seed-custom" data-val="custom" aria-label="Custom colour"></button>
+        </div>
+        <div class="hue-row" id="hueRow" hidden><input type="range" id="rngHue" min="0" max="359" step="1" value="210" aria-label="Custom hue"></div>
+      </div>
+
+      <div class="section-head">
+        <div class="section-label">PALETTE STYLE</div>
+        <div class="section-note">How the Monet palette is derived from the seed.</div>
+      </div>
+      <div class="card">
+        <div class="seg-wrap" id="segPalette">
+          <button class="seg-btn" data-val="tonal_spot">Tonal Spot</button>
+          <button class="seg-btn" data-val="neutral">Neutral</button>
+          <button class="seg-btn" data-val="vibrant">Vibrant</button>
+          <button class="seg-btn" data-val="expressive">Expressive</button>
+          <button class="seg-btn" data-val="rainbow">Rainbow</button>
+          <button class="seg-btn" data-val="fruit_salad">Fruit Salad</button>
+          <button class="seg-btn" data-val="monochrome">Monochrome</button>
+          <button class="seg-btn" data-val="fidelity">Fidelity</button>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <div class="section-label">COLOR SPEC</div>
+        <div class="section-note">Material 3 colour specification version (an approximation of it).</div>
+      </div>
+      <div class="card">
+        <div class="segmented" id="segSpec">
+          <button class="seg-btn" data-val="2021">Material 3 (2021)</button>
+          <button class="seg-btn" data-val="2025">Expressive (2025)</button>
+        </div>
+      </div>
+
+      <div class="section-label">WALLPAPER</div>
+      <div class="card">
+        <div class="wallpaper-row">
+          <div class="wallpaper-swatch" data-val="none"></div>
+          <div class="wallpaper-swatch" data-val="signal"></div>
+          <div class="wallpaper-swatch" data-val="aurora"></div>
+          <div class="wallpaper-swatch" data-val="grid"></div>
+        </div>
+      </div>
+
+      <div class="section-label">MOTION</div>
+      <div class="card">
+        <div class="segmented" id="segAnim">
+          <button class="seg-btn" data-val="full">Full</button>
+          <button class="seg-btn" data-val="reduced">Reduced</button>
+          <button class="seg-btn" data-val="off">Off</button>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <div class="section-label">PAGE TRANSITION</div>
+        <div class="section-note">How pages animate in when you switch tabs or swipe.</div>
+      </div>
+      <div class="card">
+        <div class="segmented" id="segTransition">
+          <button class="seg-btn" data-val="coloros">ColorOS</button>
+          <button class="seg-btn" data-val="miuix">miuix</button>
+          <button class="seg-btn" data-val="aosp">AOSP</button>
+          <button class="seg-btn" data-val="scale">Scale</button>
+          <button class="seg-btn" data-val="none">None</button>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <div class="section-label">EXIT DIRECTION</div>
+        <div class="section-note">Only affects ColorOS/miuix/AOSP, which slide horizontally.</div>
+      </div>
+      <div class="card">
+        <div class="segmented" id="segExitDir">
+          <button class="seg-btn" data-val="gesture">Follow gesture</button>
+          <button class="seg-btn" data-val="right">Always right</button>
+          <button class="seg-btn" data-val="left">Always left</button>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <div class="section-label">INTERFACE</div>
+        <div class="section-note">Bars, glass and gestures.</div>
+      </div>
+      <div class="action-card">
+        <div class="action-row"><div class="action-body"><div class="action-title">Blur</div><div class="action-sub">Enable blur effect for top and bottom bars</div></div><div class="switch" id="swBlur"></div></div>
+        <div class="action-row"><div class="action-body"><div class="action-title">Floating bottom bar</div><div class="action-sub">Use a floating style bottom bar</div></div><div class="switch" id="swFloat"></div></div>
+        <div class="action-row"><div class="action-body"><div class="action-title">Liquid glass</div><div class="action-sub">Enable liquid glass effect for the floating bottom bar</div></div><div class="switch" id="swLiquid"></div></div>
+        <div class="action-row"><div class="action-body"><div class="action-title">Predictive back gesture</div><div class="action-sub">Preview animation while swiping back</div></div><div class="switch" id="swPredict"></div></div>
+        <div class="action-row"><div class="action-body"><div class="action-title">Swipe back gesture</div><div class="action-sub">Swipe from the edge to return to the previous page</div></div><div class="switch" id="swSwipe"></div></div>
+      </div>
+
+      <div class="section-head">
+        <div class="section-label">PAGE SCALE</div>
+        <div class="section-note">Adjust the global display scale.</div>
+      </div>
+      <div class="card">
+        <div class="scale-row"><input type="range" id="rngScale" min="85" max="125" step="5" value="100" aria-label="Page scale"><span class="scale-val" id="scaleVal">100%</span></div>
+      </div>
+
+      <div class="section-label">RESET</div>
+      <button class="secondary-btn danger" id="resetBtn" style="width:100%;">Reset appearance to defaults</button>
+      <div class="status-line" id="statusSettings"></div>
+    </section>
+
+    <!-- ============ ABOUT ============ -->
     <section class="page" id="page-about" hidden>
       <div class="hero">
-        <div class="hero-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7z"/></svg></div>
-        <div class="hero-body"><div class="hero-label">MODULE</div><div class="hero-title">HyperGSM</div><div class="hero-sub">v0.3 · no framework patch</div></div>
+        <div class="hero-icon"><img src="banner.png" alt="" width="40" height="40"></div>
+        <div class="hero-body"><div class="hero-label">MODULE</div><div class="hero-title">HyperGSM</div><div class="hero-sub"><span id="mVersion">—</span> · no framework patch</div></div>
+      </div>
+      <div class="section-label">ENVIRONMENT</div>
+      <div class="card" style="padding:0;">
+        <div class="kv"><b>Root manager</b><span id="mManager">—</span></div>
+        <div class="kv"><b>Device</b><span id="mDevice">—</span></div>
+        <div class="kv"><b>Build</b><span id="mRom">—</span></div>
       </div>
       <div class="section-label">RECENT LOG</div>
       <pre class="card log-box" id="logOut">—</pre>
     </section>
   </main>
 
-  <div class="tabbar"><div class="tabbar-inner">
-    <button class="tab active" data-page="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span>Home</span></button>
-    <button class="tab" data-page="notify"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span>Notify</span></button>
-    <button class="tab" data-page="battery"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="16" height="10" rx="2"/><path d="M22 11v2M6 12h6"/></svg><span>Battery</span></button>
-    <button class="tab" data-page="about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg><span>About</span></button>
-  </div></div>
+  <div class="tabbar">
+    <div class="tabbar-inner" id="tabbarInner">
+      <span class="tab-pill" id="tabPill" aria-hidden="true"></span>
+      <button class="tab active navitem" data-page="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span>Home</span></button>
+      <button class="tab navitem" data-page="notify"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span>Notify</span></button>
+      <button class="tab navitem" data-page="battery"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="16" height="10" rx="2"/><path d="M22 11v2M6 12h6"/></svg><span>Battery</span></button>
+      <button class="tab navitem" data-page="google"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>Package</span></button>
+      <button class="tab navitem" data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></button>
+      <button class="tab navitem" data-page="about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg><span>About</span></button>
+    </div>
+  </div>
 </div>
 <div class="toast-stack" id="toastStack"></div>
+
+<div class="shell-scrim" id="shellScrim" hidden></div>
+<aside class="shell-panel" id="shellPanel" hidden>
+  <div class="shell-head">
+    <div class="shell-head-title">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7.5 9.5 3 2.5-3 2.5"/><path d="M13 15h4"/></svg>
+      Activity Log
+    </div>
+    <div class="shell-head-actions">
+      <button class="shell-icon-btn" id="shellClear" aria-label="Clear log">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg>
+      </button>
+      <button class="shell-icon-btn" id="shellClose" aria-label="Close">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="shell-body" id="shellBody">
+    <div class="shell-empty" id="shellEmpty">No activity yet this session.</div>
+  </div>
+</aside>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="dialog">
+    <div class="dialog-title" id="dlgTitle"></div>
+    <div class="dialog-body" id="dlgBody"></div>
+    <div class="dialog-actions">
+      <button id="dlgCancel">Cancel</button>
+      <button class="confirm" id="dlgConfirm">Confirm</button>
+    </div>
+  </div>
+  <div class="dialog-hint" id="dlgHint">Pull down to close</div>
+</div>
+
+<script src="monet.js"></script>
 <script src="app.js"></script>
+<script src="google.js"></script>
 </body>
 </html>

@@ -1,0 +1,104 @@
+{
+  "schema": 2,
+  "revision": 1,
+  "note": "Core Google components, modelled on the MindTheGapps layout (partition placement, privileged apps, permission allowlists). No builds are listed yet. A build is deployable only when it is pinned (SHA-256, size, signing-certificate SHA-256, ABI, SDK range, package name) and selected. Play Services as an APEX is not supported; a non-APEX Play Services build must be verified on the target ROM first.",
+  "packages": [
+    {
+      "id": "gms-config-system_ext",
+      "name": "Google config (system_ext)",
+      "kind": "config",
+      "partition": "system_ext",
+      "core": true,
+      "requires": [],
+      "variants": []
+    },
+    {
+      "id": "gms-config-product",
+      "name": "Google config (product)",
+      "kind": "config",
+      "partition": "product",
+      "core": true,
+      "requires": [],
+      "variants": []
+    },
+    {
+      "id": "gsf",
+      "name": "Google Services Framework",
+      "package": "com.google.android.gsf",
+      "dir": "GoogleServicesFramework",
+      "partition": "system_ext",
+      "location": "priv-app",
+      "core": true,
+      "requires": [
+        "gms-config-system_ext"
+      ],
+      "conflicts": [],
+      "post_boot_grants": [],
+      "variants": []
+    },
+    {
+      "id": "gms",
+      "name": "Google Play Services",
+      "package": "com.google.android.gms",
+      "dir": "PrebuiltGmsCore",
+      "partition": "product",
+      "location": "priv-app",
+      "core": true,
+      "requires": [
+        "gsf",
+        "gms-config-product"
+      ],
+      "conflicts": [],
+      "post_boot_grants": [],
+      "variants": [],
+      "note": "Unverified on HyperOS CN. APEX builds (e.g. gmssystem) are refused. Add a non-APEX build only after it has been tested on the target build."
+    },
+    {
+      "id": "vending",
+      "name": "Google Play Store",
+      "package": "com.android.vending",
+      "dir": "Phonesky",
+      "partition": "product",
+      "location": "priv-app",
+      "core": true,
+      "requires": [
+        "gms",
+        "gsf",
+        "gms-config-product"
+      ],
+      "conflicts": [],
+      "post_boot_grants": [],
+      "variants": []
+    },
+    {
+      "id": "contactssync",
+      "name": "Google Contacts Sync",
+      "package": "com.google.android.syncadapters.contacts",
+      "dir": "GoogleContactsSyncAdapter",
+      "partition": "product",
+      "location": "app",
+      "core": false,
+      "requires": [
+        "gms"
+      ],
+      "conflicts": [],
+      "post_boot_grants": [],
+      "variants": []
+    },
+    {
+      "id": "calendarsync",
+      "name": "Google Calendar Sync",
+      "package": "com.google.android.syncadapters.calendar",
+      "dir": "GoogleCalendarSyncAdapter",
+      "partition": "product",
+      "location": "app",
+      "core": false,
+      "requires": [
+        "gms"
+      ],
+      "conflicts": [],
+      "post_boot_grants": [],
+      "variants": []
+    }
+  ]
+}

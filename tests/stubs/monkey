@@ -1,0 +1,2 @@
+#!/bin/sh
+echo "monkey $*" >> "$HG_STUB/calls"; exit 0

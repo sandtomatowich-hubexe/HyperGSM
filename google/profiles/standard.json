@@ -1,0 +1,14 @@
+{
+  "id": "standard",
+  "title": "Standard",
+  "description": "Lite plus contact and calendar sync, Chrome, Gmail, Maps and Photos.",
+  "extends": "lite",
+  "packages": [
+    "contactssync",
+    "calendarsync",
+    "chrome",
+    "gmail",
+    "maps",
+    "photos"
+  ]
+}

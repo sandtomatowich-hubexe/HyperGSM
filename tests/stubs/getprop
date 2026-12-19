@@ -1,0 +1,5 @@
+#!/bin/sh
+# stub: values from $HG_STUB/props (key=value)
+k=$1
+[ -f "$HG_STUB/props" ] && sed -n "s/^$k=//p" "$HG_STUB/props" | head -n 1
+exit 0
