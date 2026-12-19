@@ -1,7 +1,6 @@
 id=hypergsm
 name=HyperGSM
-version=v0.3
-versionCode=3
+version=v1.1.0-beta.1
+versionCode=110
 author=Sep
-description=GMS push/notification fixes for CN HyperOS and GMS battery tuning for Global. WebUI included.
-updateJson=https://raw.githubusercontent.com/sandtomatowich-hubexe/HyperGSM/main/update.json
+description=Google services and push notification health for Xiaomi HyperOS China ROMs. Pre-release: Google package deployment is not usable yet (no builds listed).

@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "revision": 1,
+  "note": "Independent trust anchors: signing-certificate SHA-256 values allowed per package, kept apart from the manifest so a changed manifest cannot widen them. Empty until a maintainer records verified values (see docs/LITE.md). Set REQUIRE_TRUSTED_CERT=1 to make an entry mandatory.",
+  "certs": []
+}

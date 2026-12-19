@@ -1,0 +1,7 @@
+# build output and local files
+dist/
+*.apk
+mtg-report/
+cache/
+*.tmp
+*.bak

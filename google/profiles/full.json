@@ -1,0 +1,14 @@
+{
+  "id": "full",
+  "title": "Full",
+  "description": "Standard plus Drive, Contacts, Calendar, Gemini, Clock and Weather. Google Password Manager is part of Play Services. Quick Share is a Play Services feature, not a package.",
+  "extends": "standard",
+  "packages": [
+    "drive",
+    "contacts",
+    "calendar",
+    "gemini",
+    "clock",
+    "weather"
+  ]
+}

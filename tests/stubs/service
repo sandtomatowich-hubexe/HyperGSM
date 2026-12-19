@@ -1,0 +1,6 @@
+#!/bin/sh
+case "$1" in
+  check) [ -f "$HG_STUB/svc_missing" ] && echo "Service $2: not found" || echo "Service $2: found" ;;
+  call) echo "service call $2 $3 $4 $5" >> "$HG_STUB/calls" ;;
+esac
+exit 0

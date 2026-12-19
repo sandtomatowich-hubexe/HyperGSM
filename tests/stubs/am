@@ -1,0 +1,5 @@
+#!/bin/sh
+case "$1" in
+  get-standby-bucket) b=$(sed -n "s/^$2 //p" "$HG_STUB/buckets" 2>/dev/null | head -n 1); [ -n "$b" ] && echo "$b"; exit 0 ;;
+esac
+echo "am $*" >> "$HG_STUB/calls"; exit 0

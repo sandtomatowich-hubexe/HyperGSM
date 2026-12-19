@@ -14,10 +14,14 @@ jobs:
   build:
     name: Build HyperGSM
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+
+      - name: Run tests
+        run: bash tests/run.sh
 
       - name: Validate metadata
         id: meta
@@ -45,9 +49,17 @@ jobs:
               f"releases/download/{version}/HyperGSM-{version}.zip"
           )
 
-          assert update["version"] == version, "Version mismatch"
-          assert int(update["versionCode"]) == code, "VersionCode mismatch"
-          assert update["zipUrl"] == expected_zip, "zipUrl mismatch"
+          import re
+          prerelease = bool(re.search(r"-(dev|alpha|beta|rc)", version))
+
+          if prerelease:
+              # update.json is the stable update channel: a pre-release must not be offered to stable users
+              assert "updateJson" not in props, "A pre-release must not carry updateJson"
+              print("Pre-release: update.json is not checked and must stay on the stable version")
+          else:
+              assert update["version"] == version, "Version mismatch"
+              assert int(update["versionCode"]) == code, "VersionCode mismatch"
+              assert update["zipUrl"] == expected_zip, "zipUrl mismatch"
 
           if os.environ["EVENT_NAME"] == "push":
               ref = os.environ["REF_NAME"]
@@ -58,6 +70,7 @@ jobs:
 
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write(f"version={version}\n")
+              f.write(f"prerelease={'true' if prerelease else 'false'}\n")
 
           print(f"Metadata OK: {version} ({code})")
           PY
@@ -67,26 +80,8 @@ jobs:
         env:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
-          mkdir -p dist
-
-          ZIP="dist/HyperGSM-${VERSION}.zip"
-
-          zip -r "$ZIP" \
-            META-INF \
-            webroot \
-            CHANGELOG.md \
-            LICENSE \
-            README.md \
-            apply.sh \
-            common.sh \
-            customize.sh \
-            diag.sh \
-            module.prop \
-            service.sh \
-            settings.conf \
-            status.sh \
-            uninstall.sh \
-            update.json
+          ZIP=$(bash tools/build-zip.sh "$VERSION")
+          (cd dist && sha256sum "HyperGSM-${VERSION}.zip" > SHA256SUMS.txt && cat SHA256SUMS.txt)
 
           unzip -t "$ZIP"
 
@@ -100,7 +95,14 @@ jobs:
                   "module.prop",
                   "META-INF/com/google/android/update-binary",
                   "webroot/index.html",
+                  "orig.sh",
+                  "health.sh",
+                  "google/gctl.sh",
+                  "webroot/app.js",
               ]
+              for bad in names:
+                  if bad.startswith(("tests/", ".github/", "assets/", ".git/")):
+                      raise SystemExit(f"Must not be in the ZIP: {bad}")
 
               for item in required:
                   if item not in names:
@@ -110,12 +112,15 @@ jobs:
           PY
 
           echo "zip_path=$ZIP" >> "$GITHUB_OUTPUT"
+          echo "sums_path=dist/SHA256SUMS.txt" >> "$GITHUB_OUTPUT"
 
       - name: Upload CI artifact
         uses: actions/upload-artifact@v4
         with:
           name: HyperGSM-${{ steps.meta.outputs.version }}-CI
-          path: ${{ steps.package.outputs.zip_path }}
+          path: |
+            ${{ steps.package.outputs.zip_path }}
+            ${{ steps.package.outputs.sums_path }}
           if-no-files-found: error
           retention-days: 14
 
@@ -124,14 +129,32 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ZIP_PATH: ${{ steps.package.outputs.zip_path }}
+          SUMS_PATH: ${{ steps.package.outputs.sums_path }}
           TAG: ${{ github.ref_name }}
+          PRERELEASE: ${{ steps.meta.outputs.prerelease }}
         run: |
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$ZIP_PATH" --clobber
+          # notes: docs/release-notes/<tag>.md when it exists, otherwise that tag's section of the changelog
+          if [ -f "docs/release-notes/$TAG.md" ]; then
+            cp "docs/release-notes/$TAG.md" notes.md
           else
-            gh release create "$TAG" "$ZIP_PATH" \
+            python3 - "$TAG" <<'PY'
+          import re, sys
+          tag = sys.argv[1]
+          text = open("CHANGELOG.md", encoding="utf-8").read()
+          m = re.search(rf"^## {re.escape(tag)}\s*$\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+          open("notes.md", "w", encoding="utf-8").write(m.group(1).strip() if m else text)
+          PY
+          fi
+
+          FLAGS=""
+          if [ "$PRERELEASE" = "true" ]; then FLAGS="--prerelease"; fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP_PATH" "$SUMS_PATH" --clobber
+          else
+            gh release create "$TAG" "$ZIP_PATH" "$SUMS_PATH" \
               --title "HyperGSM $TAG" \
-              --notes-file CHANGELOG.md
+              --notes-file notes.md $FLAGS
           fi
 
       - name: Check Telegram configuration
@@ -164,6 +187,7 @@ jobs:
           TOPIC_ID: ${{ secrets.TELEGRAM_TOPIC_ID }}
           TAG: ${{ github.ref_name }}
           VERSION: ${{ steps.meta.outputs.version }}
+          PRERELEASE: ${{ steps.meta.outputs.prerelease }}
           ZIP_PATH: ${{ steps.package.outputs.zip_path }}
           BANNER_PATH: assets/HyperGSM-Banner.png
         run: |
@@ -172,6 +196,7 @@ jobs:
             exit 1
           }
 
+          RICH_MESSAGE=$(python3 - "$TAG" "$VERSION" "$PRERELEASE" <<'PY'
           RICH_MESSAGE=$(python3 - "$TAG" "$VERSION" <<'PY'
           import datetime
           import html
@@ -180,7 +205,7 @@ jobs:
           import sys
           from pathlib import Path
 
-          tag, version = sys.argv[1:3]
+          tag, version, prerelease = sys.argv[1:4]
           changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")
 
           props = {}
@@ -218,6 +243,17 @@ jobs:
 
           content = f"""
           <img src="tg://photo?id=banner"/>
+
+          <h1>HyperGSM {esc(version)} | Android 14+ | CN / Global</h1>
+
+          <table bordered>
+            <tr><th colspan="2" align="center">Module</th></tr>
+            <tr><td>Name</td><td>HyperGSM (Hyper Google System Manager)</td></tr>
+            <tr><td>Version</td><td>{esc(version)}</td></tr>
+            <tr><td>Channel</td><td>{"Pre-release" if prerelease == "true" else "Stable"}</td></tr>
+            <tr><td>Platform</td><td>HyperOS, Android 14+</td></tr>
+          </table>
+
 
           <h1>HyperGSM {esc(version)} | Android 14+ | CN / Global</h1>
 

@@ -1,0 +1,13 @@
+#!/bin/sh
+# stub: dumpsys package <pkg> prints a "User 0:" block with disabledComponents from $HG_STUB/disabled
+[ "$1" = package ] || exit 0
+grep -q "^$2 " "$HG_STUB/installed" || exit 0
+[ -f "$HG_STUB/dumpsys_broken" ] && { echo "Unable to find package"; exit 0; }
+echo "Packages:"; echo "  Package [$2] (abc):"
+echo "    User 0: ceDataInode=1 installed=true hidden=false"
+if [ -s "$HG_STUB/disabled" ]; then
+  echo "      disabledComponents:"
+  grep "^$2/" "$HG_STUB/disabled" | sed "s#^$2/#        #"
+fi
+echo "      gids=[3002]"
+exit 0

@@ -1,4 +1,4 @@
-/* HyperTouch — theme.css
+/* HyperGSM — theme.css
    Tokens only. No layout, no component rules — everything here is a
    custom property that style.css consumes via var(). This file
    answers "what is the theme," style.css answers "how components use it."
@@ -39,8 +39,8 @@ html[data-mode="light"]{
   --warn-soft: rgba(224,145,63,.14);
   --danger-soft: rgba(224,92,92,.12);
 
-  --accent-default-1:#6C5CE7;
-  --accent-default-2:#4E7FFF;
+  --accent-default-1:#0A93E8;   /* banner cyan-blue, deepened for contrast on light surfaces */
+  --accent-default-2:#6B22EE;   /* banner violet */
 }
 
 /* ---- Dark ---- */
@@ -57,8 +57,8 @@ html[data-mode="dark"]{
   --warn-soft: rgba(224,145,63,.18);
   --danger-soft: rgba(224,92,92,.16);
 
-  --accent-default-1:#7C6DF2;
-  --accent-default-2:#5C8CFF;
+  --accent-default-1:#16B8FA;   /* banner cyan-blue */
+  --accent-default-2:#7B35FB;   /* banner violet */
 }
 
 /* Active accent: defaults to the mode's signature gradient pair. When

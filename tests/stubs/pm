@@ -1,0 +1,18 @@
+#!/bin/sh
+# stub package manager. $HG_STUB/installed holds "name versionCode".
+# Fault switches: pm_broken (listing fails), pm_path_broken, pm_nover (--show-versioncode unsupported), pm_empty (exit 0, no output)
+case "$1" in
+  list) [ "$2" = features ] && { cat "$HG_STUB/features" 2>/dev/null; exit 0; }
+        [ -f "$HG_STUB/pm_broken" ] && { echo "Exception occurred while executing: binder"; exit 1; }
+        [ -f "$HG_STUB/pm_empty" ] && exit 0
+        case "$*" in *--show-versioncode*)
+          [ -f "$HG_STUB/pm_nover" ] && { echo "Error: unknown option --show-versioncode"; exit 255; }
+          while read -r n v; do [ -n "$n" ] && echo "package:$n versionCode:$v"; done < "$HG_STUB/installed" ;;
+        *) while read -r n v; do [ -n "$n" ] && echo "package:$n"; done < "$HG_STUB/installed" ;; esac ;;
+  path) [ -f "$HG_STUB/pm_path_broken" ] && exit 1
+        grep -q "^$2 " "$HG_STUB/installed" && echo "package:/data/app/$2/base.apk" || exit 1 ;;
+  disable) echo "disable $2" >> "$HG_STUB/calls"; echo "$2" >> "$HG_STUB/disabled" ;;
+  enable) echo "enable $2" >> "$HG_STUB/calls"; sed -i "\#^$2\$#d" "$HG_STUB/disabled" 2>/dev/null ;;
+  default-state) echo "default-state $2" >> "$HG_STUB/calls"; sed -i "\#^$2\$#d" "$HG_STUB/disabled" 2>/dev/null ;;
+esac
+exit 0

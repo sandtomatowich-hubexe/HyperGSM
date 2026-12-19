@@ -1,0 +1,160 @@
+{
+  "schema": 2,
+  "revision": 1,
+  "note": "Version-pinned Google apps (not part of MindTheGapps). Every build needs package name, version, SDK range, ABI, split information, signing-certificate SHA-256 and file SHA-256, and must be selected (pinned). Newer versions are never picked automatically.",
+  "packages": [
+    {
+      "id": "chrome",
+      "name": "Google Chrome",
+      "package": "com.android.chrome",
+      "dir": "Chrome",
+      "partition": "product",
+      "location": "app",
+      "core": false,
+      "requires": [
+        "gms"
+      ],
+      "conflicts": [],
+      "post_boot_grants": [],
+      "variants": [],
+      "note": "Some Chrome builds need the Trichrome library as a dependency; check per build."
+    },
+    {
+      "id": "gmail",
+      "name": "Gmail",
+      "package": "com.google.android.gm",
+      "dir": "Gmail2",
+      "partition": "product",
+      "location": "app",
+      "core": false,
+      "requires": [
+        "gms"
+      ],
+      "conflicts": [],
+      "post_boot_grants": [],
+      "variants": []
+    },
+    {
+      "id": "maps",
+      "name": "Google Maps",
+      "package": "com.google.android.apps.maps",
+      "dir": "Maps",
+      "partition": "product",
+      "location": "app",
+      "core": false,
+      "requires": [
+        "gms"
+      ],
+      "conflicts": [],
+      "post_boot_grants": [],
+      "variants": []
+    },
+    {
+      "id": "photos",
+      "name": "Google Photos",
+      "package": "com.google.android.apps.photos",
+      "dir": "Photos",
+      "partition": "product",
+      "location": "app",
+      "core": false,
+      "requires": [
+        "gms"
+      ],
+      "conflicts": [],
+      "post_boot_grants": [],
+      "variants": []
+    },
+    {
+      "id": "drive",
+      "name": "Google Drive",
+      "package": "com.google.android.apps.docs",
+      "dir": "Drive",
+      "partition": "product",
+      "location": "app",
+      "core": false,
+      "requires": [
+        "gms"
+      ],
+      "conflicts": [],
+      "post_boot_grants": [],
+      "variants": []
+    },
+    {
+      "id": "contacts",
+      "name": "Google Contacts",
+      "package": "com.google.android.contacts",
+      "dir": "GoogleContacts",
+      "partition": "product",
+      "location": "app",
+      "core": false,
+      "requires": [
+        "gms"
+      ],
+      "conflicts": [],
+      "post_boot_grants": [],
+      "variants": []
+    },
+    {
+      "id": "calendar",
+      "name": "Google Calendar",
+      "package": "com.google.android.calendar",
+      "dir": "CalendarGoogle",
+      "partition": "product",
+      "location": "app",
+      "core": false,
+      "requires": [
+        "gms"
+      ],
+      "conflicts": [],
+      "post_boot_grants": [],
+      "variants": []
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "package": "com.google.android.apps.bard",
+      "dir": "Gemini",
+      "partition": "product",
+      "location": "app",
+      "core": false,
+      "requires": [
+        "gms"
+      ],
+      "conflicts": [],
+      "post_boot_grants": [],
+      "variants": [],
+      "note": "Unverified. Making Gemini the assistant on a CN ROM may also need the Google app and the assistant role; confirm per build."
+    },
+    {
+      "id": "clock",
+      "name": "Google Clock",
+      "package": "com.google.android.deskclock",
+      "dir": "DeskClockGoogle",
+      "partition": "product",
+      "location": "app",
+      "core": false,
+      "requires": [
+        "gms"
+      ],
+      "conflicts": [],
+      "post_boot_grants": [],
+      "variants": []
+    },
+    {
+      "id": "weather",
+      "name": "Google Weather",
+      "package": "com.google.android.apps.weather",
+      "dir": "GoogleWeather",
+      "partition": "product",
+      "location": "app",
+      "core": false,
+      "requires": [
+        "gms"
+      ],
+      "conflicts": [],
+      "post_boot_grants": [],
+      "variants": [],
+      "note": "Unverified package name; confirm against a real build before pinning."
+    }
+  ]
+}

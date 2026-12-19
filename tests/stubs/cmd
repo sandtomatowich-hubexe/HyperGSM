@@ -1,0 +1,24 @@
+#!/bin/sh
+# stub: "cmd package list ..." -> pm; "cmd appops get/set"; "cmd deviceidle whitelist"
+case "$1" in
+  package) shift; [ -f "$HG_STUB/cmd_empty" ] && exit 0; exec "$(dirname "$0")/pm" "$@" ;;
+  appops)
+    case "$2" in
+      get) [ -f "$HG_STUB/appops_broken" ] && { echo "boom"; exit 1; }
+           v=$(sed -n "s/^$3 $4 //p" "$HG_STUB/appops" 2>/dev/null | head -n 1)
+           if [ -z "$v" ]; then echo "No operations."; else echo "$4: $v; time=+1d"; fi ;;
+      set) echo "appops $3 $4 $5" >> "$HG_STUB/calls"
+           grep -v "^$3 $4 " "$HG_STUB/appops" > "$HG_STUB/appops.t" 2>/dev/null; echo "$3 $4 $5" >> "$HG_STUB/appops.t"
+           mv "$HG_STUB/appops.t" "$HG_STUB/appops" ;;
+    esac ;;
+  deviceidle)
+    case "$2" in
+      whitelist)
+        case "$3" in
+          "") [ -f "$HG_STUB/idle_broken" ] && exit 0; sed 's/^/user,/; s/$/,1/' "$HG_STUB/whitelist" 2>/dev/null ;;
+          +*) echo "whitelist add ${3#+}" >> "$HG_STUB/calls"; grep -qx "${3#+}" "$HG_STUB/whitelist" || echo "${3#+}" >> "$HG_STUB/whitelist" ;;
+          -*) echo "whitelist remove ${3#-}" >> "$HG_STUB/calls"; sed -i "\#^${3#-}\$#d" "$HG_STUB/whitelist" ;;
+        esac ;;
+    esac ;;
+esac
+exit 0
