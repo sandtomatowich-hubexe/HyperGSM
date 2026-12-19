@@ -197,6 +197,7 @@ jobs:
           }
 
           RICH_MESSAGE=$(python3 - "$TAG" "$VERSION" "$PRERELEASE" <<'PY'
+          RICH_MESSAGE=$(python3 - "$TAG" "$VERSION" <<'PY'
           import datetime
           import html
           import json
@@ -250,6 +251,17 @@ jobs:
             <tr><td>Name</td><td>HyperGSM (Hyper Google System Manager)</td></tr>
             <tr><td>Version</td><td>{esc(version)}</td></tr>
             <tr><td>Channel</td><td>{"Pre-release" if prerelease == "true" else "Stable"}</td></tr>
+            <tr><td>Platform</td><td>HyperOS, Android 14+</td></tr>
+          </table>
+
+
+          <h1>HyperGSM {esc(version)} | Android 14+ | CN / Global</h1>
+
+          <table bordered>
+            <tr><th colspan="2" align="center">Module</th></tr>
+            <tr><td>Name</td><td>HyperGSM (Hyper Google System Manager)</td></tr>
+            <tr><td>Version</td><td>{esc(version)}</td></tr>
+            <tr><td>Channel</td><td>Stable</td></tr>
             <tr><td>Platform</td><td>HyperOS, Android 14+</td></tr>
           </table>
 
